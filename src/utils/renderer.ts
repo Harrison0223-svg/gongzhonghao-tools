@@ -1,39 +1,48 @@
 
-import { marked } from 'marked';
+import { marked, Renderer } from 'marked';
 import { juyaStyles } from './styles';
 
 // 自定义渲染器 - 实现全原子内联样式注入
-const renderer = new marked.Renderer();
+const renderer = new Renderer();
+// marked >=13 passes tokens; inline children must be parsed via this.parser
+type Tok = { tokens?: any[]; text: string; [k: string]: any };
+const inl = (r: any, t: Tok) => (t.tokens ? r.parser.parseInline(t.tokens) : t.text);
 
 // 标题渲染 (H1-H6)
-renderer.heading = ({ text, depth }) => {
+renderer.heading = function (t) {
+  const { depth } = t; const text = inl(this, t);
   const level = `h${depth}` as keyof typeof juyaStyles;
   const style = juyaStyles[level] || '';
   return `<h${depth} style="${style}">${text}</h${depth}>\n`;
 };
 
 // 段落渲染
-renderer.paragraph = ({ text }) => {
+renderer.paragraph = function (t) {
+  const text = inl(this, t);
   return `<p style="${juyaStyles.p}">${text}</p>\n`;
 };
 
 // 强调（加粗）渲染 - 修复中文标点边界问题
-renderer.strong = ({ text }) => {
+renderer.strong = function (t) {
+  const text = inl(this, t);
   return `<strong style="${juyaStyles.strong}">${text}</strong>`;
 };
 
 // 斜体渲染
-renderer.em = ({ text }) => {
+renderer.em = function (t) {
+  const text = inl(this, t);
   return `<em style="${juyaStyles.em}">${text}</em>`;
 };
 
 // 删除线渲染
-renderer.del = ({ text }) => {
+renderer.del = function (t) {
+  const text = inl(this, t);
   return `<del style="${juyaStyles.del}">${text}</del>`;
 };
 
 // 引用块渲染
-renderer.blockquote = ({ text }) => {
+renderer.blockquote = function (t) {
+  const text = this.parser.parse(t.tokens);
   return `<blockquote style="${juyaStyles.blockquote}">${text}</blockquote>\n`;
 };
 
@@ -51,30 +60,33 @@ renderer.codespan = ({ text }) => {
 };
 
 // 无序列表渲染
-renderer.list = ({ ordered, items }) => {
+renderer.list = function (token) {
+  const { ordered, items } = token;
   const tag = ordered ? 'ol' : 'ul';
   const style = ordered ? juyaStyles.ol : juyaStyles.ul;
-  const itemsHtml = items.map(item => item.text).join('');
+  const itemsHtml = items.map((item: any) => this.listitem(item)).join('');
   return `<${tag} style="${style}">${itemsHtml}</${tag}>\n`;
 };
 
 // 列表项渲染
-renderer.listitem = ({ text }) => {
+renderer.listitem = function (item) {
+  const text = this.parser.parse(item.tokens, !!item.loose).replace(/^<p[^>]*>|<\/p>\n?$/g, '');
   return `<li style="${juyaStyles.li}">${text}</li>\n`;
 };
 
 // 表格渲染（斑马纹效果）
-renderer.table = ({ header, rows }) => {
-  const headerHtml = `<thead><tr>${header.map(cell => cell.text).join('')}</tr></thead>`;
+renderer.table = function ({ header, rows }) {
+  const headerHtml = `<thead><tr>${header.map((cell: any) => this.tablecell(cell)).join('')}</tr></thead>`;
   const bodyHtml = `<tbody>${rows.map((row, idx) => 
-    `<tr style="${idx % 2 === 1 ? juyaStyles.trOdd : ''}">${row.map(cell => cell.text).join('')}</tr>`
+    `<tr style="${idx % 2 === 1 ? juyaStyles.trOdd : ''}">${row.map((cell: any) => this.tablecell(cell)).join('')}</tr>`
   ).join('')}</tbody>`;
   
   return `<table style="${juyaStyles.table}">${headerHtml}${bodyHtml}</table>\n`;
 };
 
 // 表格单元格渲染
-renderer.tablecell = ({ text, header }) => {
+renderer.tablecell = function (cell) {
+  const text = inl(this, cell); const header = cell.header;
   const tag = header ? 'th' : 'td';
   const style = header ? juyaStyles.th : juyaStyles.td;
   return `<${tag} style="${style}">${text}</${tag}>`;
@@ -90,7 +102,8 @@ renderer.image = ({ href, title, text }) => {
 };
 
 // 链接渲染
-renderer.link = ({ href, title, text }) => {
+renderer.link = function (t) {
+  const { href, title } = t; const text = inl(this, t);
   const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
   return `<a href="${href}"${titleAttr} style="${juyaStyles.a}">${text}</a>`;
 };
