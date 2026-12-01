@@ -1,5 +1,6 @@
 
 import { marked, Renderer } from 'marked';
+import { articleHtml } from './articleHtml';
 import { juyaStyles } from './styles';
 
 // 自定义渲染器 - 实现全原子内联样式注入
@@ -98,14 +99,14 @@ renderer.image = ({ href, title, text }) => {
   const alt = text ? escapeHtml(text) : '图片';
   const caption = text ? `<figcaption style="${juyaStyles.figcaption}">${alt}</figcaption>` : '';
   
-  return `<figure style="${juyaStyles.figure}"><img src="${href}" alt="${alt}"${titleAttr} style="${juyaStyles.img}" />${caption}</figure>\n`;
+  return `<figure style="${juyaStyles.figure}"><img src="${escapeHtml(href)}" alt="${alt}"${titleAttr} style="${juyaStyles.img}" />${caption}</figure>\n`;
 };
 
 // 链接渲染
 renderer.link = function (t) {
   const { href, title } = t; const text = inl(this, t);
   const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
-  return `<a href="${href}"${titleAttr} style="${juyaStyles.a}">${text}</a>`;
+  return `<a href="${escapeHtml(href)}"${titleAttr} style="${juyaStyles.a}">${text}</a>`;
 };
 
 // 分割线渲染
@@ -142,5 +143,5 @@ export function renderMarkdown(markdown: string): string {
   
   // 使用 section 包裹，模拟 mdnice 的结构
   // data-tool 和 data-version 有助于微信识别
-  return `<section style="${juyaStyles.section}" data-tool="juya-engine" data-version="1.0.0">${html}</section>`;
+  return articleHtml(`<section style="${juyaStyles.section}" data-tool="juya-engine" data-version="1.0.0">${html}</section>`);
 }
