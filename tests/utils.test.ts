@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { renderMarkdown } from '../src/utils/renderer';
 import { shieldAutoLinks, cleanAttributes } from '../src/utils/shield';
@@ -18,6 +19,27 @@ describe('renderMarkdown', () => {
     expect(html).toMatch(/<p style="[^"]+">/);
     expect(html).toMatch(/<strong style="[^"]+">加粗<\/strong>/);
     expect(html).not.toMatch(/class=/);
+  });
+  it('preserves only article markup and supported link and image addresses', () => {
+    const html = renderMarkdown([
+      '# Article #123',
+      '[chapter](#123) and [contact](mailto:editor@example.org)',
+      '![图注](https://example.com/picture.png "标题")',
+      '<p class="theme" style="position: fixed">正文</p>',
+      '<a href="ftp://example.org/file">archive</a>',
+      '<audio controls></audio>',
+    ].join('\n\n'));
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    const article = template.content;
+    expect(article.querySelector('h1')?.textContent).toBe('Article #\u2060123');
+    expect(article.querySelector('h1')?.getAttribute('style')).toContain('color: #2c3e50');
+    expect(article.querySelector('a')?.getAttribute('href')).toBe('#123');
+    expect(article.querySelector('a[href^="mailto:"]')).toBeTruthy();
+    expect(article.querySelector('img')?.getAttribute('src')).toBe('https://example.com/picture.png');
+    expect(article.querySelector('figcaption')?.textContent).toBe('图注');
+    expect(article.querySelector('[class], [style*="position: fixed"], a[href^="ftp:"], audio')).toBeNull();
+    expect(article.textContent).toContain('archive');
   });
   it('escapes code blocks', () => {
     expect(renderMarkdown('```js\n<b>\n```')).toContain('&lt;b&gt;');

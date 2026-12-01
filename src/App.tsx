@@ -4,8 +4,8 @@ import './App.css';
 import Editor from './components/Editor';
 import Preview from './components/Preview';
 import Toolbar from './components/Toolbar';
+import { copyArticle } from './utils/copyArticle';
 import { renderMarkdown } from './utils/renderer';
-import { shieldAutoLinks } from './utils/shield';
 import { calculateSize } from './utils/sizeCalculator';
 
 function App() {
@@ -46,34 +46,19 @@ console.log("Juya-Engine Pro");
   const [previewMode, setPreviewMode] = useState<'mobile' | 'desktop'>('mobile');
   const [showStats, setShowStats] = useState(true);
 
-  const renderedHtml = useMemo(() => {
-    const html = renderMarkdown(markdown);
-    return shieldAutoLinks(html);
-  }, [markdown]);
+  const renderedHtml = useMemo(() => renderMarkdown(markdown), [markdown]);
 
   const stats = useMemo(() => {
     return calculateSize(renderedHtml);
   }, [renderedHtml]);
 
-  const handleCopy = useCallback(() => {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = renderedHtml;
-    document.body.appendChild(tempDiv);
-
-    const range = document.createRange();
-    range.selectNodeContents(tempDiv);
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    selection?.addRange(range);
-
+  const handleCopy = useCallback(async () => {
     try {
-      document.execCommand('copy');
+      await copyArticle(renderedHtml);
       alert('✅ 已复制到剪贴板！\n\n可直接粘贴到微信公众号后台\n样式已经过防清洗处理');
-    } catch (err) {
+    } catch {
       alert('❌ 复制失败，请手动选择复制');
     }
-
-    document.body.removeChild(tempDiv);
   }, [renderedHtml]);
 
   const handleExport = useCallback(() => {
