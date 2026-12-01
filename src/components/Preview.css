@@ -43,6 +43,10 @@
   color: #faad14;
 }
 
+.size-message {
+  color: #333;
+}
+
 .size-indicator.warning {
   color: #ff4d4f;
 }
