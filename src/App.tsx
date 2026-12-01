@@ -7,9 +7,9 @@ import Toolbar from './components/Toolbar';
 import { renderMarkdown } from './utils/renderer';
 import { shieldAutoLinks } from './utils/shield';
 import { calculateSize } from './utils/sizeCalculator';
+import { loadDraft, saveDraft } from './utils/persistence';
 
-function App() {
-  const [markdown, setMarkdown] = useState(`# 欢迎使用 Juya-Engine Pro 🎨
+const exampleMarkdown = `# 欢迎使用 Juya-Engine Pro 🎨
 
 这是一款**专为微信公众号**设计的防清洗排版工具。
 
@@ -42,7 +42,11 @@ console.log("Juya-Engine Pro");
 ---
 
 **开始编辑吧！** 左侧输入Markdown，右侧实时预览效果。
-`);
+`;
+
+function App() {
+  const [markdown, setMarkdown] = useState(() => loadDraft(exampleMarkdown));
+  const [saveFailed, setSaveFailed] = useState(false);
   const [previewMode, setPreviewMode] = useState<'mobile' | 'desktop'>('mobile');
   const [showStats, setShowStats] = useState(true);
 
@@ -86,6 +90,11 @@ console.log("Juya-Engine Pro");
     URL.revokeObjectURL(url);
   }, [renderedHtml]);
 
+  const handleEdit = useCallback((value: string) => {
+    setMarkdown(value);
+    setSaveFailed(!saveDraft(value));
+  }, []);
+
   return (
     <div className="app">
       <Toolbar
@@ -97,8 +106,9 @@ console.log("Juya-Engine Pro");
         showStats={showStats}
         onToggleStats={() => setShowStats(!showStats)}
       />
+      {saveFailed && <p role="status">草稿未能保存到浏览器。离开前请复制编辑框中的内容。</p>}
       <div className="main-content">
-        <Editor value={markdown} onChange={setMarkdown} />
+        <Editor value={markdown} onChange={handleEdit} />
         <Preview html={renderedHtml} mode={previewMode} showStats={showStats} stats={stats} />
       </div>
     </div>

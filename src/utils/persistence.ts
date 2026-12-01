@@ -1,14 +1,19 @@
-type Persistence = {
-  setItem(key: string, value: string): Promise<void>;
-  getItem(key: string): Promise<string | null>;
-  removeItem(key: string): Promise<void>;
-  clear(): Promise<void>;
-};
+const draftKey = 'gongzhonghao-tools:markdown-draft';
 
-/** Async facade over localStorage (the original code depended on a non-standard window.persistentStorage). */
-export const persistence: Persistence = {
-  async setItem(key, value) { localStorage.setItem(key, value); },
-  async getItem(key) { return localStorage.getItem(key); },
-  async removeItem(key) { localStorage.removeItem(key); },
-  async clear() { localStorage.clear(); },
-};
+export function loadDraft(example: string): string {
+  try {
+    return localStorage.getItem(draftKey) ?? example;
+  } catch {
+    // Editing is still available when the browser blocks access to storage.
+    return example;
+  }
+}
+
+export function saveDraft(markdown: string): boolean {
+  try {
+    localStorage.setItem(draftKey, markdown);
+    return true;
+  } catch {
+    return false;
+  }
+}
