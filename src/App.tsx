@@ -59,11 +59,6 @@ function App() {
     return calculateSize(renderedHtml);
   }, [renderedHtml]);
 
-  const handleEdit = useCallback((value: string) => {
-    setMarkdown(value);
-    setSaveFailed(!saveDraft(value));
-  }, []);
-
   const handleCopy = useCallback(() => {
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = renderedHtml;
@@ -94,6 +89,11 @@ function App() {
     a.click();
     URL.revokeObjectURL(url);
   }, [renderedHtml]);
+
+  const handleEdit = useCallback((value: string) => {
+    setMarkdown(value);
+    setSaveFailed(!saveDraft(value));
+  }, []);
 
   return (
     <div className="app">
